@@ -64,6 +64,8 @@ No kernel module to build against the WSL kernel. The WSL2 kernel (6.18) has BTF
 | Tool | Version |
 |---|---|
 | kind | v0.33.0 (node image v1.37.0) |
+| kubectl | v1.37.4 |
+| Helm | v4.3.3 |
 | Docker Engine (WSL2) | 29.10.1 |
 | Trivy | 0.77.0 |
 | Syft | v1.58.0 |

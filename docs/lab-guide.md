@@ -17,7 +17,7 @@ docker stop kibana-local-dev es-local-dev     # Project 9 SIEM, safe to stop
 free -g                                        # want 5+ GB free before creating the cluster
 ```
 
-## Step 1 - Install the tools in WSL (checksum verified)
+## Step 1 - Install the tools in WSL (checksum verified) - done 20 Dec 2026
 
 Pinned versions (latest on 20 Dec 2026). Each one is downloaded from its GitHub release
 and checked against the release checksums file before it goes into `/usr/local/bin`.
@@ -25,7 +25,7 @@ and checked against the release checksums file before it goes into `/usr/local/b
 | Tool | Version | Why |
 |---|---|---|
 | kind | v0.33.0 | local cluster (node image v1.37.0) |
-| kubectl | v1.37.x | match the cluster version |
+| kubectl | v1.37.4 | match the cluster version |
 | helm | v4.3.3 | install Kyverno and Falco |
 | trivy | 0.77.0 | image and config scanning |
 | syft | v1.58.0 | SBOM |
