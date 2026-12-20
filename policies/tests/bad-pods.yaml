@@ -1,0 +1,45 @@
+# Admission tests (lab guide step 11). Apply ONE at a time; each must be rejected with the
+# message of the policy named above it. kyverno-tests only warns for Pod Security, so the
+# rejection comes from Kyverno.
+#   kubectl apply -f policies/tests/bad-pods.yaml   -> all three rejected
+---
+# Expect: disallow-privileged-containers
+apiVersion: v1
+kind: Pod
+metadata:
+  name: privileged
+  namespace: kyverno-tests
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/mannraj5/harbourline-notes:main
+      securityContext:
+        privileged: true
+      resources:
+        requests: { cpu: 10m, memory: 16Mi }
+        limits: { memory: 32Mi }
+---
+# Expect: require-requests-limits
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-limits
+  namespace: kyverno-tests
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/mannraj5/harbourline-notes:main
+---
+# Expect: verify-image-signatures (public image, not signed by the pipeline)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: unsigned
+  namespace: kyverno-tests
+spec:
+  containers:
+    - name: app
+      image: nginx:stable
+      resources:
+        requests: { cpu: 10m, memory: 16Mi }
+        limits: { memory: 32Mi }

@@ -1,0 +1,18 @@
+# Helm values for the falcosecurity/falco chart (pinned in the lab guide).
+# modern_ebpf: no kernel module to build; the WSL2 kernel has BTF (checked 2026-12-20).
+# Install:
+#   helm install falco falcosecurity/falco --version <pinned> -n falco --create-namespace \
+#     -f falco/values.yaml --set-file 'customRules.notes-rules\.yaml=falco/rules/notes-rules.yaml'
+driver:
+  kind: modern_ebpf
+tty: true
+# k8s.ns.name / k8s.pod.name come from the container runtime labels, so the extra
+# k8s-metacollector deployment is left off to save RAM.
+falcosidekick:
+  enabled: false
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi

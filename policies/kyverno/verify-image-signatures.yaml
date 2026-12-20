@@ -1,0 +1,50 @@
+# Only images signed by this repo's supply-chain workflow on main may run in namespaces
+# labelled lab.harbourline/signed-images=required. Every image is checked (glob "*"), so
+# an unsigned public image is rejected too, not only unsigned copies of the app.
+# Keyless: no key to store. The signer identity is the workflow file + branch, recorded in
+# the public Rekor transparency log.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-image-signatures
+  annotations:
+    policies.kyverno.io/title: Require images signed by the supply-chain workflow
+    policies.kyverno.io/severity: high
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  webhookConfiguration:
+    timeoutSeconds: 30
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        lab.harbourline/signed-images: required
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchImageReferences:
+    - glob: "*"
+  validationConfigurations:
+    mutateDigest: true
+    verifyDigest: true
+    required: true
+  attestors:
+    - name: pipeline
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: https://github.com/Mannraj5/Project-13-Kubernetes-Container-Security/.github/workflows/supply-chain.yml@refs/heads/main
+        ctlog:
+          url: https://rekor.sigstore.dev
+  variables:
+    - name: allImages
+      expression: >-
+        images.?containers.orValue([]) + images.?initContainers.orValue([]) +
+        images.?ephemeralContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.allImages.map(image, verifyImageSignatures(image, [attestors.pipeline])).all(count, count > 0)
+      message: Images must be signed by the Project 13 supply-chain workflow on main.

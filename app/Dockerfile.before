@@ -1,0 +1,9 @@
+# BEFORE: the "first attempt" image, kept on purpose for the before/after scan.
+# Full Debian Python image, runs as root, ships a compiler, shell and package manager.
+# Never deployed to the cluster.
+FROM python:3.13@sha256:c755b9da2bbf247d2ee0b9ea65436657f28b6e16fe086a8f5a3db99eea1d46de
+
+WORKDIR /app
+COPY app.py .
+EXPOSE 8080
+CMD ["python", "app.py"]

@@ -1,0 +1,23 @@
+# Kubeconfigs and the developer client certificate (lab guide step 8) are credentials
+*.kubeconfig
+kubeconfig*
+*.key
+*.csr
+*.crt
+certs/
+
+# Raw tool output may hold node IPs and hostnames; only the redacted summaries are committed
+scan/
+raw/
+evidence/raw/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

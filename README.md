@@ -1,0 +1,70 @@
+# Kubernetes and Container Security Lab
+
+[![supply-chain](https://github.com/Mannraj5/Project-13-Kubernetes-Container-Security/actions/workflows/supply-chain.yml/badge.svg)](https://github.com/Mannraj5/Project-13-Kubernetes-Container-Security/actions/workflows/supply-chain.yml)
+[![ci](https://github.com/Mannraj5/Project-13-Kubernetes-Container-Security/actions/workflows/ci.yml/badge.svg)](https://github.com/Mannraj5/Project-13-Kubernetes-Container-Security/actions/workflows/ci.yml)
+
+**Problem:** a container can be secure at build time and still be run as privileged,
+swapped for an unsigned image, or exploited at run time. This lab secures one small app
+across the whole lifecycle (build, deploy, run) on a local Kubernetes cluster, at no cost.
+
+**Status:** setup done, lab in progress.
+
+## What it covers
+
+- **Build:** a hardened distroless, non-root image; Trivy before/after scan; SBOM with Syft.
+- **Supply chain:** one GitHub Actions workflow tests, scans, publishes to GHCR, and signs
+  the image keyless with cosign. The SBOM is attached as a signed attestation.
+- **Deploy:** kind cluster, kube-bench (CIS Kubernetes Benchmark), Pod Security
+  `restricted`, least-privilege RBAC for a developer, default-deny NetworkPolicies.
+- **Admission:** Kyverno blocks privileged pods, pods without resource limits, and any
+  image not signed by this repo's pipeline.
+- **Run time:** Falco with the default rules plus custom rules for the distroless app.
+
+## Results
+
+| Check | Result |
+|---|---|
+| Image findings (critical/high), before -> after | _step 2_ |
+| Image size, before -> after | _step 2_ |
+| kube-bench FAILs, before -> after | _step 7_ |
+| Privileged pod at admission | _step 11_ |
+| Unsigned image at admission | _step 11_ |
+| Falco alert after a shell in a container | _step 13_ |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph GH["GitHub"]
+    A[push to main] --> B[supply-chain.yml<br/>test, Trivy gate, build]
+    B --> C[(GHCR image)]
+    B --> D[Syft SBOM]
+    B --> E[cosign keyless sign<br/>+ SBOM attestation]
+    E --> R[(Rekor log)]
+  end
+  subgraph PC["My PC: WSL2 + kind"]
+    K[Kyverno admission] -->|signed, limits,<br/>not privileged| N[notes namespace<br/>PSA restricted, default deny]
+    F[Falco modern eBPF] -.watches.-> N
+    L[lab-client] -->|HTTP 8080 only| N
+  end
+  C --> K
+  R --> K
+```
+
+## Repo layout
+
+| Path | What |
+|---|---|
+| `app/` | the notes API, unit tests, `Dockerfile` (hardened) and `Dockerfile.before` |
+| `cluster/` | kind cluster config |
+| `k8s/` | namespaces, deployment, RBAC, NetworkPolicies, test client |
+| `policies/kyverno/` | admission policies; `policies/tests/` holds pods that must be rejected |
+| `falco/` | Helm values and custom rules |
+| `.github/workflows/` | `supply-chain.yml` (build, scan, SBOM, sign) and `ci.yml` (config scan, gitleaks) |
+| `docs/` | [lab guide](docs/lab-guide.md), [design notes](docs/design-notes.md), [control map](docs/control-map.md) |
+| `results/`, `evidence/` | scan summaries and redacted screenshots |
+
+## Run it
+
+Needs WSL2 with Docker Engine and about 5 GB of free RAM. Follow the
+[lab guide](docs/lab-guide.md); teardown is `kind delete cluster --name p13`.

@@ -1,0 +1,31 @@
+# Test client for the NetworkPolicy checks. Meets Pod Security "restricted".
+# Usage: kubectl -n lab-client exec notes-client -- curl -s http://notes.notes/healthz
+apiVersion: v1
+kind: Pod
+metadata:
+  name: notes-client
+  namespace: lab-client
+  labels:
+    role: notes-client
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 100
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: curl
+      image: curlimages/curl:8.17.0@sha256:935d9100e9ba842cdb060de42472c7ca90cfe9a7c96e4dacb55e79e560b3ff40
+      command: ["sleep", "infinity"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          memory: 32Mi

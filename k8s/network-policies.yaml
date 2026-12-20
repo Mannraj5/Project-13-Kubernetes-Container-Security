@@ -1,0 +1,78 @@
+# Default deny everything in and out of the notes namespace, then allow only what the app
+# needs: HTTP in from the lab-client namespace and from the kubelet probes (node traffic is
+# not subject to NetworkPolicy in kindnet). The app makes no outbound calls, so no egress
+# rule at all, not even DNS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: notes
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-http-from-lab-client
+  namespace: notes
+spec:
+  podSelector:
+    matchLabels:
+      app: notes
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: lab-client
+          podSelector:
+            matchLabels:
+              role: notes-client
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# lab-client: deny by default, allow DNS and the notes app only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: lab-client
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-and-notes
+  namespace: lab-client
+spec:
+  podSelector:
+    matchLabels:
+      role: notes-client
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: notes
+          podSelector:
+            matchLabels:
+              app: notes
+      ports:
+        - protocol: TCP
+          port: 8080

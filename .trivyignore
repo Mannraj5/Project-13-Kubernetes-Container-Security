@@ -1,0 +1,9 @@
+# Accepted Trivy misconfiguration findings. Reasons in docs/design-notes.md section 8.
+
+# Image from a registry outside Trivy's default trusted list (ghcr.io, docker.io/curlimages).
+# Trust is enforced by signature at admission instead of by registry name.
+KSV-0125
+
+# Developer role can update/patch Deployments in the notes namespace. That is the job of
+# the role; Pod Security restricted + Kyverno limit what those Deployments can run.
+KSV-0048

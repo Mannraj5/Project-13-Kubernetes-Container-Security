@@ -1,0 +1,177 @@
+# Lab guide
+
+Everything runs on my PC: kind inside the WSL2 Ubuntu that already has Docker Engine
+(set up in Project 9). Cost: US$0. One step per session block; each step ends with what
+to record and which screenshot to take for `evidence/`.
+
+Commands are run in the WSL shell (`wsl -d Ubuntu-26.04`) from the repo folder:
+`cd /mnt/d/projects/project-13-kubernetes-container-security`.
+
+## Before every session: free RAM
+
+WSL is capped at 8 GB (`.wslconfig`). The Project 9 Elastic containers start on their own
+and use about 4 GB, so stop them first and start them again only when Project 9 needs them.
+
+```bash
+docker stop kibana-local-dev es-local-dev     # Project 9 SIEM, safe to stop
+free -g                                        # want 5+ GB free before creating the cluster
+```
+
+## Step 1 - Install the tools in WSL (checksum verified)
+
+Pinned versions (latest on 20 Dec 2026). Each one is downloaded from its GitHub release
+and checked against the release checksums file before it goes into `/usr/local/bin`.
+
+| Tool | Version | Why |
+|---|---|---|
+| kind | v0.33.0 | local cluster (node image v1.37.0) |
+| kubectl | v1.37.x | match the cluster version |
+| helm | v4.3.3 | install Kyverno and Falco |
+| trivy | 0.77.0 | image and config scanning |
+| syft | v1.58.0 | SBOM |
+| cosign | v3.1.7 | verify signatures locally |
+| kyverno CLI | v1.20.0 | test policies offline before they reach the cluster |
+
+Record: `kind version`, `kubectl version --client`, etc. in `docs/design-notes.md`.
+
+## Step 2 - Before/after image scan
+
+```bash
+docker build -f app/Dockerfile.before -t notes:before app
+docker build -f app/Dockerfile -t notes:after app
+trivy image --severity CRITICAL,HIGH,MEDIUM,LOW notes:before > scan/before.txt
+trivy image --severity CRITICAL,HIGH,MEDIUM,LOW notes:after  > scan/after.txt
+docker image ls notes                                    # size before vs after
+```
+
+Record: counts by severity and image size for both, in `results/image-scan.md`. Explain
+where the remaining findings in `after` come from (base image packages, fixed or not).
+Evidence: `01-trivy-before-after.png`.
+
+## Step 3 - SBOM
+
+```bash
+syft notes:after -o spdx-json=scan/sbom-local.spdx.json
+syft notes:after -o table | head -40
+```
+
+Record: package count. The CI SBOM (step 4) is the one that gets signed.
+
+## Step 4 - Publish the repo and run the pipeline (needs my OK)
+
+1. Create the public GitHub repo `Project-13-Kubernetes-Container-Security` and push.
+2. Watch the `supply-chain` workflow: tests, before/after table, gate, push to GHCR,
+   SBOM, keyless sign, SBOM attestation, verify.
+3. GitHub -> Packages -> `harbourline-notes` -> Package settings -> change visibility to
+   **Public** (so kind can pull it and Kyverno can read the signature without credentials).
+
+Evidence: `02-pipeline-green.png` (run summary with the scan table), `03-ghcr-package.png`.
+
+## Step 5 - Verify the signature from my PC
+
+```bash
+DIGEST=ghcr.io/mannraj5/harbourline-notes@sha256:<from the run summary>
+cosign verify "$DIGEST" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/Mannraj5/Project-13-Kubernetes-Container-Security/.github/workflows/supply-chain.yml@refs/heads/main
+cosign verify-attestation --type spdxjson "$DIGEST" --certificate-oidc-issuer ... --certificate-identity ...
+```
+
+Also try the wrong identity (for example `@refs/heads/dev`) and record that it fails.
+Evidence: `04-cosign-verify.png`.
+
+## Step 6 - Create the cluster
+
+```bash
+kind create cluster --config cluster/kind-config.yaml
+kubectl get nodes -o wide
+```
+
+## Step 7 - kube-bench (CIS Kubernetes Benchmark)
+
+Run kube-bench as a Job on the control-plane node (job manifest from the kube-bench
+v0.17.0 release, read before applying). Save the summary (PASS/FAIL/WARN per section) to
+`results/kube-bench.md`. Sort each FAIL into: fixed, does not apply to a local kind
+cluster (and why), or accepted. Re-run after fixes and record the new counts.
+Evidence: `05-kube-bench-before.png`, `06-kube-bench-after.png`.
+
+## Step 8 - Namespaces, Pod Security and developer RBAC
+
+```bash
+kubectl apply -f k8s/namespaces.yaml -f k8s/rbac-developer.yaml
+```
+
+Create a client certificate for user `sam.dev` in group `harbourline:developers` with a
+Kubernetes CertificateSigningRequest, then a separate kubeconfig (both gitignored). Test:
+
+```bash
+kubectl --kubeconfig sam.kubeconfig auth can-i --list -n notes
+kubectl --kubeconfig sam.kubeconfig get secrets -n notes          # expect Forbidden
+kubectl --kubeconfig sam.kubeconfig get pods -n kube-system        # expect Forbidden
+kubectl --kubeconfig sam.kubeconfig exec -n notes deploy/notes -- python3 -V   # expect Forbidden
+```
+
+Evidence: `07-rbac-denied.png`.
+
+## Step 9 - Deploy the app and test NetworkPolicies
+
+Set the image in `k8s/app.yaml` to the signed digest from step 4, then:
+
+```bash
+kubectl apply -f k8s/app.yaml -f k8s/lab-client.yaml
+kubectl -n lab-client exec notes-client -- curl -s http://notes.notes/healthz     # works (no policies yet)
+kubectl apply -f k8s/network-policies.yaml
+kubectl -n lab-client exec notes-client -- curl -s -m 5 http://notes.notes/healthz   # still works
+kubectl -n lab-client run other --image=curlimages/curl:8.17.0 ... -- curl -m 5 http://notes.notes/healthz  # times out
+```
+
+Also check the app pods cannot reach the internet (no egress). Evidence: `08-netpol.png`.
+
+## Step 10 - Kyverno
+
+Install the Kyverno Helm chart whose app version is v1.20.0 (pin the chart version).
+Test the policies offline first with the Kyverno CLI against `policies/tests/bad-pods.yaml`
+and `k8s/app.yaml`, then apply them:
+
+```bash
+kubectl apply -f policies/kyverno/
+```
+
+## Step 11 - Admission tests
+
+```bash
+kubectl apply -f policies/tests/bad-pods.yaml    # all three must be rejected
+kubectl -n notes rollout restart deploy/notes    # signed app still admitted
+```
+
+Extra test: `kubectl debug` with an unsigned image into a notes pod (ephemeral container).
+Record whether the signature policy catches it; if not, that is a gap to fix and write up.
+Evidence: `09-privileged-rejected.png`, `10-unsigned-rejected.png`.
+
+## Step 12 - Falco
+
+Install the falcosecurity/falco chart (pin the version; falco-9.2.2 was latest on
+20 Dec 2026) with `falco/values.yaml` and the custom rules (command in the values file).
+Check the driver loaded: `kubectl -n falco logs ds/falco | grep -i "modern"`.
+
+## Step 13 - Runtime detection
+
+In a throwaway namespace with no policy labels, start an `ubuntu:24.04` pod and open a
+shell in it (`kubectl exec -it ... -- bash`). Falco's default "Terminal shell in container"
+rule should alert within seconds. Record the time between the exec and the alert.
+Then test the custom rules against the notes namespace (see step 11's debug result).
+Evidence: `11-falco-shell-alert.png`.
+
+## Step 14 - Write-up
+
+Fill `docs/control-map.md` (CIS Kubernetes Benchmark + NSA/CISA Hardening Guide),
+`results/`, the README results table and the architecture diagram.
+
+## Teardown (end of every session or at the end)
+
+```bash
+kind delete cluster --name p13
+docker start es-local-dev kibana-local-dev     # only if Project 9 is needed
+```
+
+Nothing runs in the cloud except GitHub Actions and GHCR (free for public repos).
