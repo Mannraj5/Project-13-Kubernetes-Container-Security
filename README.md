@@ -24,8 +24,8 @@ across the whole lifecycle (build, deploy, run) on a local Kubernetes cluster, a
 
 | Check | Result |
 |---|---|
-| Image findings (critical/high), before -> after | _step 2_ |
-| Image size, before -> after | _step 2_ |
+| Image findings (critical/high), before -> after | 363 -> 41 (-89%), 0 critical left ([details](results/image-scan.md)) |
+| Image size, before -> after | 1.61 GB -> 90.6 MB (-94%) |
 | kube-bench FAILs, before -> after | _step 7_ |
 | Privileged pod at admission | _step 11_ |
 | Unsigned image at admission | _step 11_ |
