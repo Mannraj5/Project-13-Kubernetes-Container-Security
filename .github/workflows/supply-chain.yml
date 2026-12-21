@@ -9,6 +9,8 @@ on:
   pull_request:
   push:
     branches: [main]
+    # Docs and evidence changes must not publish and sign a new image.
+    paths: ["app/**", ".github/workflows/supply-chain.yml"]
   workflow_dispatch:
 
 permissions:
