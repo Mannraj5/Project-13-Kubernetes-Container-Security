@@ -133,17 +133,20 @@ Evidence: `07-rbac-denied.png`.
 
 ## Step 9 - Deploy the app and test NetworkPolicies
 
-Set the image in `k8s/app.yaml` to the signed digest from step 4, then:
+`k8s/app.yaml` uses the signed digest from the pipeline. Deploy, test, add the policies and
+run the same test again:
 
 ```bash
 kubectl apply -f k8s/app.yaml -f k8s/lab-client.yaml
-kubectl -n lab-client exec notes-client -- curl -s http://notes.notes/healthz     # works (no policies yet)
+kubectl -n notes rollout status deploy/notes --timeout=5m
+kubectl wait --for=condition=Ready pod/notes-client -n lab-client --timeout=5m
+kubectl wait --for=condition=Ready pod/outsider -n default --timeout=5m
+bash k8s/test-network.sh                       # all three connect
 kubectl apply -f k8s/network-policies.yaml
-kubectl -n lab-client exec notes-client -- curl -s -m 5 http://notes.notes/healthz   # still works
-kubectl -n lab-client run other --image=curlimages/curl:8.17.0 ... -- curl -m 5 http://notes.notes/healthz  # times out
+bash k8s/test-network.sh                       # only notes-client connects
 ```
 
-Also check the app pods cannot reach the internet (no egress). Evidence: `08-netpol.png`.
+Evidence: `08-netpol.png`.
 
 ## Step 10 - Kyverno
 

@@ -12,7 +12,7 @@ is filled in as each lab step is done.
 | No privileged containers | `disallow-privileged.yaml`, PSA restricted | 5.2.2 | Pod security | step 11 |
 | Resource limits | `require-requests-limits.yaml` | - | Resource policies (DoS) | step 11 |
 | Pod Security restricted | `k8s/namespaces.yaml` | 5.2.1 (policy control mechanism in place) | Pod security | step 9 |
-| Least-privilege RBAC | `k8s/rbac-developer.yaml` | 5.1.1-5.1.6 | Authentication and authorisation | step 8 |
+| Least-privilege RBAC | `k8s/rbac-developer.yaml` | 5.1.1-5.1.6 | Authentication and authorisation | step 8: [denied as expected](../evidence/07-rbac-denied.png) |
 | No SA token mounted | `k8s/app.yaml` | 5.1.6 | Pod security (service account tokens) | step 9 |
 | Default-deny NetworkPolicy | `k8s/network-policies.yaml` | 5.3.2 | Network separation and hardening | step 9 |
 | Runtime detection | `falco/` | - | Threat detection, logging | step 13 |

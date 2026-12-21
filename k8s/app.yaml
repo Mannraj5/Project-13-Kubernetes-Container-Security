@@ -1,5 +1,5 @@
-# The image is set by digest during the lab (lab guide step 9). Kyverno would also pin a
-# tag to its digest, but a digest here means the manifest says exactly what runs.
+# The image is the digest signed by the pipeline, so the manifest says exactly what runs.
+# After a new signed build, copy the new digest here.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -34,7 +34,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: notes
-          image: ghcr.io/mannraj5/harbourline-notes:main # replaced with @sha256 digest in step 9
+          image: ghcr.io/mannraj5/harbourline-notes@sha256:6fa91e5ca327db200f8eda510472b9f96403cfa5d04a9c4be31dbdc36b766ae0
           imagePullPolicy: Always
           ports:
             - name: http
