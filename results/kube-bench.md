@@ -42,3 +42,5 @@ reading secrets and none of them contained a request or response body.
   encrypted at rest in etcd here.
 - Section 5 (policies) was not run because every check in it is manual. The lab tests
   those controls directly in steps 8 to 11.
+
+Evidence: [FAIL lines before and after](../evidence/05-kube-bench-before-after.png).

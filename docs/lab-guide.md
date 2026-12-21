@@ -99,7 +99,7 @@ Run kube-bench as a Job on the control-plane node (job manifest from the kube-be
 v0.17.0 release, read before applying). Save the summary (PASS/FAIL/WARN per section) to
 `results/kube-bench.md`. Sort each FAIL into: fixed, does not apply to a local kind
 cluster (and why), or accepted. Re-run after fixes and record the new counts.
-Evidence: `05-kube-bench-before.png`, `06-kube-bench-after.png`.
+Evidence: `05-kube-bench-before-after.png`.
 
 ## Step 8 - Namespaces, Pod Security and developer RBAC
 
@@ -107,15 +107,27 @@ Evidence: `05-kube-bench-before.png`, `06-kube-bench-after.png`.
 kubectl apply -f k8s/namespaces.yaml -f k8s/rbac-developer.yaml
 ```
 
-Create a client certificate for user `sam.dev` in group `harbourline:developers` with a
-Kubernetes CertificateSigningRequest, then a separate kubeconfig (both gitignored). Test:
+Give `sam.dev` (group `harbourline:developers`) a 24-hour client certificate, signed through
+a Kubernetes CertificateSigningRequest. The key and kubeconfig stay in `~/.kube`:
 
 ```bash
-kubectl --kubeconfig sam.kubeconfig auth can-i --list -n notes
-kubectl --kubeconfig sam.kubeconfig get secrets -n notes          # expect Forbidden
-kubectl --kubeconfig sam.kubeconfig get pods -n kube-system        # expect Forbidden
-kubectl --kubeconfig sam.kubeconfig exec -n notes deploy/notes -- python3 -V   # expect Forbidden
+bash cluster/dev-access.sh
 ```
+
+Test as that user:
+
+```bash
+export KUBECONFIG=~/.kube/sam.kubeconfig
+kubectl auth whoami
+kubectl get pods -n notes                      # allowed (empty until step 9)
+kubectl get secrets -n notes                   # expect Forbidden
+kubectl get pods -n kube-system                # expect Forbidden
+for c in "patch deployments" "create pods/exec" "create rolebindings"; do echo "$c: $(kubectl auth can-i $c -n notes)"; done   # yes, no, no
+unset KUBECONFIG
+```
+
+Client certificates cannot be revoked, which is why this one is short-lived. CIS 3.1.1 says
+to use an identity provider (OIDC) for real users.
 
 Evidence: `07-rbac-denied.png`.
 
