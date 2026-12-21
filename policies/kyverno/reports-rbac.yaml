@@ -1,0 +1,12 @@
+# Two policies match pods/ephemeralcontainers (kubectl debug). Kyverno needs read access to
+# that resource before it marks a policy ready for background reports.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kyverno:reports-ephemeralcontainers
+  labels:
+    rbac.kyverno.io/aggregate-to-reports-controller: "true"
+rules:
+  - apiGroups: [""]
+    resources: ["pods/ephemeralcontainers"]
+    verbs: ["get", "list", "watch"]

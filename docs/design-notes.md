@@ -31,9 +31,8 @@ OIDC identity of `supply-chain.yml` on `refs/heads/main` and logged in Rekor. Th
 policy trusts exactly that identity, so an image built on a branch, in a fork or on my PC
 is rejected.
 
-To check in step 4/5: cosign v3 writes signatures in the new Sigstore bundle format by
-default. Kyverno 1.20 should read it; if admission fails to find the signature, record it
-and compare with `cosign sign --new-bundle-format=false`.
+cosign v3 writes signatures in the new Sigstore bundle format by default. Kyverno 1.20
+reads it without extra settings (checked 21 Dec 2026).
 
 ## 5. Kyverno ValidatingPolicy / ImageValidatingPolicy, not ClusterPolicy
 
@@ -46,6 +45,12 @@ kube-system, Kyverno and Falco are not affected.
 
 Pod Security Admission `restricted` on `notes` and Kyverno on top. In `kyverno-tests`
 PSA only warns, so the admission tests prove the Kyverno policies block on their own.
+
+**Gap found while testing:** the first version of the signature policy only matched `pods`.
+`kubectl debug` adds a container through `pods/ephemeralcontainers`, so an unsigned busybox
+image got into a running notes pod. The policy now matches that resource as well: unsigned
+debug images are rejected and signed ones still work. Kyverno also needed read access to it
+for background reports (`policies/kyverno/reports-rbac.yaml`).
 
 ## 7. Falco with the modern eBPF probe
 

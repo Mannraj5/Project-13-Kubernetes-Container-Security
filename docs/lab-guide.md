@@ -150,24 +150,29 @@ Evidence: `08-netpol.png`.
 
 ## Step 10 - Kyverno
 
-Install the Kyverno Helm chart whose app version is v1.20.0 (pin the chart version).
-Test the policies offline first with the Kyverno CLI against `policies/tests/bad-pods.yaml`
-and `k8s/app.yaml`, then apply them:
+Install (chart 3.10.0 is Kyverno v1.20.0), check the two pod policies offline, then apply:
 
 ```bash
+helm install kyverno kyverno --repo https://kyverno.github.io/kyverno --version 3.10.0 -n kyverno --create-namespace --wait --timeout 15m
+kyverno apply policies/kyverno/disallow-privileged.yaml policies/kyverno/require-requests-limits.yaml --resource policies/tests/bad-pods.yaml -f policies/tests/values.yaml   # 2 fail
 kubectl apply -f policies/kyverno/
+kubectl get validatingpolicies,imagevalidatingpolicies     # all READY true after a few seconds
 ```
+
+The values file gives the CLI the namespace labels; without it every policy is skipped.
+Signatures are tested on the cluster in step 11.
 
 ## Step 11 - Admission tests
 
 ```bash
-kubectl apply -f policies/tests/bad-pods.yaml    # all three must be rejected
+kubectl apply -f policies/tests/bad-pods.yaml 2>&1 | grep -v Warning    # all three rejected
+POD=$(kubectl -n notes get pod -l app=notes -o name | head -1)
+kubectl -n notes debug $POD --image=busybox:1.37 --profile=restricted -- sleep 5    # rejected
 kubectl -n notes rollout restart deploy/notes    # signed app still admitted
+kubectl -n notes rollout status deploy/notes
 ```
 
-Extra test: `kubectl debug` with an unsigned image into a notes pod (ephemeral container).
-Record whether the signature policy catches it; if not, that is a gap to fix and write up.
-Evidence: `09-privileged-rejected.png`, `10-unsigned-rejected.png`.
+Evidence: `09-admission-rejected.png`.
 
 ## Step 12 - Falco
 
