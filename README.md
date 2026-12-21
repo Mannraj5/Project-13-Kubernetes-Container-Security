@@ -26,7 +26,7 @@ across the whole lifecycle (build, deploy, run) on a local Kubernetes cluster, a
 |---|---|
 | Image findings (critical/high), before -> after | 363 -> 41 (-89%), 0 critical left ([details](results/image-scan.md)) |
 | Image size, before -> after | 1.61 GB -> 90.6 MB (-94%) |
-| kube-bench FAILs, before -> after | _step 7_ |
+| kube-bench (CIS) FAILs, before -> after | 12 -> 2, both accepted with reasons ([details](results/kube-bench.md)) |
 | Image signature | verified for the pipeline on `main`, rejected for any other branch ([evidence](evidence/04-cosign-verify.png)) |
 | Privileged pod at admission | _step 11_ |
 | Unsigned image at admission | _step 11_ |
@@ -57,7 +57,7 @@ flowchart LR
 | Path | What |
 |---|---|
 | `app/` | the notes API, unit tests, `Dockerfile` (hardened) and `Dockerfile.before` |
-| `cluster/` | kind cluster config |
+| `cluster/` | kind config, audit policy, create script, kube-bench job |
 | `k8s/` | namespaces, deployment, RBAC, NetworkPolicies, test client |
 | `policies/kyverno/` | admission policies; `policies/tests/` holds pods that must be rejected |
 | `falco/` | Helm values and custom rules |
