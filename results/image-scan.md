@@ -6,6 +6,7 @@ Trivy 0.77.0, scanned 21 Dec 2026, both images built from the same `app.py`.
 |---|---|---|---|
 | Base image | python:3.13 (Debian 13.8) | distroless python3-debian13:nonroot | |
 | Disk size | 1.61 GB | 90.6 MB | -94% |
+| Packages (Syft) | 482 | 38 | -92% |
 | Critical | 4 | 0 | -100% |
 | High | 359 | 41 | -89% |
 | **Critical + high** | **363** | **41** | **-89%** |
@@ -42,3 +43,10 @@ had a fixed version in Debian on the scan date, so there was nothing to upgrade 
 "Not used" lowers the risk but does not remove it, so these are accepted for now and not
 hidden. The pipeline fails on any critical/high finding that has a fix, and Dependabot
 checks for a newer base image every month.
+
+## SBOM
+
+Syft 1.58.0 lists 38 packages in the hardened image, all Debian packages, which matches
+the 38 Trivy scanned. The SBOM made in the pipeline is the one that gets signed.
+
+Evidence: [Trivy output](../evidence/01-trivy-before-after.png).
