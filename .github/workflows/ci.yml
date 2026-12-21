@@ -48,12 +48,14 @@ jobs:
           tar -xzf "$file" gitleaks && sudo mv gitleaks /usr/local/bin/
 
       # policies/tests holds deliberately bad pods and Dockerfile.before is the deliberately
-      # weak image: both are skipped, everything that gets deployed is scanned.
+      # weak image. kube-bench.yaml is a short-lived scanner that has to read host files.
+      # Those three are skipped; the app and its namespaces are scanned.
       - name: Trivy misconfiguration scan
         if: ${{ !cancelled() }}
         run: >-
           trivy config --exit-code 1 --severity CRITICAL,HIGH,MEDIUM
-          --skip-dirs policies/tests --skip-files app/Dockerfile.before .
+          --skip-dirs policies/tests --skip-files app/Dockerfile.before
+          --skip-files cluster/kube-bench.yaml .
 
       - name: gitleaks
         if: ${{ !cancelled() }}

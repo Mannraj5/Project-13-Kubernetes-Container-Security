@@ -1,0 +1,92 @@
+# CIS Kubernetes Benchmark scan, based on the job files in the kube-bench v0.17.0 release.
+# Changes from upstream: image pinned by digest, benchmark set by hand, own namespace, no
+# service account token, only the host paths the checks read (all read-only).
+# kube-bench 0.17.0 maps versions up to Kubernetes 1.35 (cis-2.0) and this cluster is 1.37,
+# so cis-2.0 is the closest benchmark it has.
+# It needs hostPID and host files to read the node config, so it is deleted after each run.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kube-bench
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: control-plane
+  namespace: kube-bench
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      hostPID: true
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      nodeName: p13-control-plane
+      containers:
+        - name: kube-bench
+          image: aquasec/kube-bench:v0.17.0@sha256:6ec44f70a156bc2b622a421c6848b280bfd514fd28ae198d8e78ea1c943984ea
+          command: ["kube-bench", "run", "--benchmark", "cis-2.0", "--targets", "master,controlplane,etcd"]
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: var-lib-etcd, mountPath: /var/lib/etcd, readOnly: true }
+            - { name: var-lib-kubelet, mountPath: /var/lib/kubelet, readOnly: true }
+            - { name: etc-systemd, mountPath: /etc/systemd, readOnly: true }
+            - { name: lib-systemd, mountPath: /lib/systemd, readOnly: true }
+            - { name: etc-kubernetes, mountPath: /etc/kubernetes, readOnly: true }
+            - { name: etc-cni-netd, mountPath: /etc/cni/net.d, readOnly: true }
+            - { name: opt-cni-bin, mountPath: /opt/cni/bin, readOnly: true }
+            - { name: etc-passwd, mountPath: /etc/passwd, readOnly: true }
+            - { name: etc-group, mountPath: /etc/group, readOnly: true }
+      volumes:
+        - { name: var-lib-etcd, hostPath: { path: /var/lib/etcd } }
+        - { name: var-lib-kubelet, hostPath: { path: /var/lib/kubelet } }
+        - { name: etc-systemd, hostPath: { path: /etc/systemd } }
+        - { name: lib-systemd, hostPath: { path: /lib/systemd } }
+        - { name: etc-kubernetes, hostPath: { path: /etc/kubernetes } }
+        - { name: etc-cni-netd, hostPath: { path: /etc/cni/net.d } }
+        - { name: opt-cni-bin, hostPath: { path: /opt/cni/bin } }
+        - { name: etc-passwd, hostPath: { path: /etc/passwd } }
+        - { name: etc-group, hostPath: { path: /etc/group } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: worker
+  namespace: kube-bench
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      hostPID: true
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      nodeName: p13-worker
+      containers:
+        - name: kube-bench
+          image: aquasec/kube-bench:v0.17.0@sha256:6ec44f70a156bc2b622a421c6848b280bfd514fd28ae198d8e78ea1c943984ea
+          command: ["kube-bench", "run", "--benchmark", "cis-2.0", "--targets", "node"]
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: var-lib-kubelet, mountPath: /var/lib/kubelet, readOnly: true }
+            - { name: etc-systemd, mountPath: /etc/systemd, readOnly: true }
+            - { name: lib-systemd, mountPath: /lib/systemd, readOnly: true }
+            - { name: etc-kubernetes, mountPath: /etc/kubernetes, readOnly: true }
+            - { name: etc-cni-netd, mountPath: /etc/cni/net.d, readOnly: true }
+            - { name: opt-cni-bin, mountPath: /opt/cni/bin, readOnly: true }
+            - { name: etc-passwd, mountPath: /etc/passwd, readOnly: true }
+            - { name: etc-group, mountPath: /etc/group, readOnly: true }
+      volumes:
+        - { name: var-lib-kubelet, hostPath: { path: /var/lib/kubelet } }
+        - { name: etc-systemd, hostPath: { path: /etc/systemd } }
+        - { name: lib-systemd, hostPath: { path: /lib/systemd } }
+        - { name: etc-kubernetes, hostPath: { path: /etc/kubernetes } }
+        - { name: etc-cni-netd, hostPath: { path: /etc/cni/net.d } }
+        - { name: opt-cni-bin, hostPath: { path: /opt/cni/bin } }
+        - { name: etc-passwd, hostPath: { path: /etc/passwd } }
+        - { name: etc-group, hostPath: { path: /etc/group } }
