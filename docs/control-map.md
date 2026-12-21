@@ -8,9 +8,9 @@ is filled in as each lab step is done.
 | Minimal, non-root image | `app/Dockerfile` | 5.2.7 (minimise admission of root containers) | Pod security: non-root containers, immutable file systems | step 2 |
 | Image scanning gate | `supply-chain.yml` | - | Vulnerability scanning | step 4 |
 | SBOM + signed image | `supply-chain.yml` | - | Supply chain (image provenance) | steps 4-5 |
-| Only signed images admitted | `verify-image-signatures.yaml` | 5.5.1 (image provenance, done with Kyverno instead of ImagePolicyWebhook) | Supply chain, admission control | step 11 |
-| No privileged containers | `disallow-privileged.yaml`, PSA restricted | 5.2.2 | Pod security | step 11 |
-| Resource limits | `require-requests-limits.yaml` | - | Resource policies (DoS) | step 11 |
+| Only signed images admitted | `verify-image-signatures.yaml` | 5.5.1 (image provenance, done with Kyverno instead of ImagePolicyWebhook) | Supply chain, admission control | step 11: [denied](../results/admission-tests.md) |
+| No privileged containers | `disallow-privileged.yaml`, PSA restricted | 5.2.2 | Pod security | step 11: [denied](../results/admission-tests.md) |
+| Resource limits | `require-requests-limits.yaml` | - | Resource policies (DoS) | step 11: [denied](../results/admission-tests.md) |
 | Pod Security restricted | `k8s/namespaces.yaml` | 5.2.1 (policy control mechanism in place) | Pod security | step 9 |
 | Least-privilege RBAC | `k8s/rbac-developer.yaml` | 5.1.1-5.1.6 | Authentication and authorisation | step 8: [denied as expected](../evidence/07-rbac-denied.png) |
 | No SA token mounted | `k8s/app.yaml` | 5.1.6 | Pod security (service account tokens) | step 9 |

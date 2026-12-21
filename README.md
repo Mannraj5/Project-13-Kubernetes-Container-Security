@@ -30,8 +30,8 @@ across the whole lifecycle (build, deploy, run) on a local Kubernetes cluster, a
 | Image signature | verified for the pipeline on `main`, rejected for any other branch ([evidence](evidence/04-cosign-verify.png)) |
 | Developer access (RBAC) | can update the app; secrets, exec, role changes and other namespaces refused ([evidence](evidence/07-rbac-denied.png)) |
 | NetworkPolicies | allowed client connects; other namespaces and outbound internet blocked ([evidence](evidence/08-netpol.png)) |
-| Privileged pod at admission | _step 11_ |
-| Unsigned image at admission | _step 11_ |
+| Privileged pod at admission | rejected by Kyverno ([details](results/admission-tests.md)) |
+| Unsigned image at admission | rejected, as a new pod and through `kubectl debug` ([details](results/admission-tests.md)) |
 | Falco alert after a shell in a container | _step 13_ |
 
 ## Architecture
