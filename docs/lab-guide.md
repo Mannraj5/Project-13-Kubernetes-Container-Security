@@ -153,6 +153,8 @@ Evidence: `08-netpol.png`.
 Install (chart 3.10.0 is Kyverno v1.20.0), check the two pod policies offline, then apply:
 
 ```bash
+# The chart's pre-install check gives up after 2 minutes, so download its image first
+docker exec p13-worker crictl pull reg.kyverno.io/kyverno/kyverno-cli:v1.20.0
 helm install kyverno kyverno --repo https://kyverno.github.io/kyverno --version 3.10.0 -n kyverno --create-namespace --wait --timeout 15m
 kyverno apply policies/kyverno/disallow-privileged.yaml policies/kyverno/require-requests-limits.yaml --resource policies/tests/bad-pods.yaml -f policies/tests/values.yaml   # 2 fail
 kubectl apply -f policies/kyverno/
