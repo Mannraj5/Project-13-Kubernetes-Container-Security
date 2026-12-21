@@ -82,8 +82,14 @@ Evidence: `04-cosign-verify.png`.
 
 ## Step 6 - Create the cluster
 
+Raise the file watcher limit once (WSL's default of 128 makes kube-proxy crash):
+
 ```bash
-kind create cluster --config cluster/kind-config.yaml
+echo 'fs.inotify.max_user_instances=512' | sudo tee /etc/sysctl.d/99-kind.conf && sudo sysctl --system
+```
+
+```bash
+bash cluster/create.sh
 kubectl get nodes -o wide
 ```
 
