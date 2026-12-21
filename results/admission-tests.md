@@ -19,3 +19,5 @@ it. An unsigned image got into a running pod on a test cluster, and the policy w
 extended to `pods/ephemeralcontainers` ([design notes](../docs/design-notes.md), section 6).
 
 Test pods: [`policies/tests/bad-pods.yaml`](../policies/tests/bad-pods.yaml).
+
+Evidence: [all four refusals and the rollout](../evidence/09-admission-rejected.png).
