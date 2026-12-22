@@ -65,7 +65,7 @@ Record: package count. The CI SBOM (step 4) is the one that gets signed.
 3. GitHub -> Packages -> `harbourline-notes` -> Package settings -> change visibility to
    **Public** (so kind can pull it and Kyverno can read the signature without credentials).
 
-Evidence: `02-pipeline-green.png` (run summary with the scan table), `03-ghcr-package.png`.
+Evidence: `02-pipeline-run.png` (run summary with the scan table), `03-ghcr-package.png`.
 
 ## Step 5 - Verify the signature from my PC
 
@@ -178,17 +178,23 @@ Evidence: `09-admission-rejected.png`.
 
 ## Step 12 - Falco
 
-Install the falcosecurity/falco chart (pin the version; falco-9.2.2 was latest on
-20 Dec 2026) with `falco/values.yaml` and the custom rules (command in the values file).
-Check the driver loaded: `kubectl -n falco logs ds/falco | grep -i "modern"`.
+Chart 9.2.2 is Falco 0.45.2:
+
+```bash
+helm install falco falco --repo https://falcosecurity.github.io/charts --version 9.2.2 -n falco --create-namespace -f falco/values.yaml --set-file 'customRules.notes-rules\.yaml=falco/rules/notes-rules.yaml' --wait --timeout 20m
+kubectl -n falco get pods
+kubectl -n falco logs ds/falco -c falco | grep -iE 'modern|notes-rules'    # driver open, rules loaded
+```
 
 ## Step 13 - Runtime detection
 
-In a throwaway namespace with no policy labels, start an `ubuntu:24.04` pod and open a
-shell in it (`kubectl exec -it ... -- bash`). Falco's default "Terminal shell in container"
-rule should alert within seconds. Record the time between the exec and the alert.
-Then test the custom rules against the notes namespace (see step 11's debug result).
-Evidence: `11-falco-shell-alert.png`.
+```bash
+bash falco/test-alerts.sh
+```
+
+It opens a shell in a pod (default Falco rule), then tries to write to the app's read-only
+folder and runs a program that is not the app (custom rules). Compare the time of each
+action with its alert. Evidence: `11-falco-alerts.png`.
 
 ## Step 14 - Write-up
 

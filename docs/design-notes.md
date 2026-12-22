@@ -57,6 +57,14 @@ for background reports (`policies/kyverno/reports-rbac.yaml`).
 No kernel module to build against the WSL kernel. The WSL2 kernel (6.18) has BTF
 (`/sys/kernel/btf/vmlinux` present, checked 20 Dec 2026), which the modern probe needs.
 
+Two problems found while testing the custom rules:
+
+- The write rule used Falco's `open_write` macro, which only matches writes that succeed.
+  The app's file system is read-only, so every attempt fails and the rule could never fire.
+  It now matches the attempt itself.
+- The process rule also fired on `runc init`, which runs at every container start. That is
+  now excluded.
+
 ## 8. Accepted Trivy config findings (`.trivyignore`)
 
 | ID | Finding | Why accepted |
@@ -76,5 +84,5 @@ No kernel module to build against the WSL kernel. The WSL2 kernel (6.18) has BTF
 | Syft | v1.58.0 |
 | cosign | v3.1.7 |
 | Kyverno | v1.20.0 |
-| Falco chart | falco-9.2.2 (to confirm at install) |
+| Falco chart | falco-9.2.2 (Falco 0.45.2) |
 | kube-bench | v0.17.0 |

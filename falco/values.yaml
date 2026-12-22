@@ -1,8 +1,6 @@
 # Helm values for the falcosecurity/falco chart (pinned in the lab guide).
 # modern_ebpf: no kernel module to build; the WSL2 kernel has BTF (checked 2026-12-20).
-# Install:
-#   helm install falco falcosecurity/falco --version <pinned> -n falco --create-namespace \
-#     -f falco/values.yaml --set-file 'customRules.notes-rules\.yaml=falco/rules/notes-rules.yaml'
+# Install command: docs/lab-guide.md, step 12.
 driver:
   kind: modern_ebpf
 tty: true
