@@ -67,6 +67,12 @@ flowchart LR
   R --> K
 ```
 
+## Presentation
+
+Slides with the talk track in the speaker notes:
+[kubernetes-container-security.pptx](docs/presentation/kubernetes-container-security.pptx).
+GitHub cannot preview it, so use **Download raw file** at the top right of the file view.
+
 ## Repo layout
 
 | Path | What |
@@ -78,6 +84,7 @@ flowchart LR
 | `falco/` | Helm values, custom rules and the alert test |
 | `.github/workflows/` | `supply-chain.yml` (build, scan, SBOM, sign) and `ci.yml` (config scan, gitleaks) |
 | `docs/` | [lab guide](docs/lab-guide.md), [design notes](docs/design-notes.md), [control map](docs/control-map.md) |
+| `docs/presentation/` | slide deck with the talk track in the notes |
 | `results/`, `evidence/` | scan summaries and redacted screenshots |
 
 ## Run it
