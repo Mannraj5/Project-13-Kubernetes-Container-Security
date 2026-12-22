@@ -194,14 +194,14 @@ bash falco/test-alerts.sh
 
 It opens a shell in a pod (default Falco rule), then tries to write to the app's read-only
 folder and runs a program that is not the app (custom rules). Compare the time of each
-action with its alert. Evidence: `11-falco-alerts.png`.
+action with its alert. Evidence: `10-falco-alerts.png`.
 
 ## Step 14 - Write-up
 
 Fill `docs/control-map.md` (CIS Kubernetes Benchmark + NSA/CISA Hardening Guide),
 `results/`, the README results table and the architecture diagram.
 
-## Teardown (end of every session or at the end)
+## Teardown
 
 ```bash
 kind delete cluster --name p13

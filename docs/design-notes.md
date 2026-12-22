@@ -52,6 +52,10 @@ image got into a running notes pod. The policy now matches that resource as well
 debug images are rejected and signed ones still work. Kyverno also needed read access to it
 for background reports (`policies/kyverno/reports-rbac.yaml`).
 
+The first NetworkPolicy test had a similar flaw. Its "blocked" pod was in `lab-client`, which
+has its own default deny, so it proved nothing about the app's policy. The `outsider` pod now
+sits in a namespace with no policies.
+
 ## 7. Falco with the modern eBPF probe
 
 No kernel module to build against the WSL kernel. The WSL2 kernel (6.18) has BTF

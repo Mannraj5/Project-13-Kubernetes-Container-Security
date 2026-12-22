@@ -7,7 +7,7 @@
 swapped for an unsigned image, or exploited at run time. This lab secures one small app
 across the whole lifecycle (build, deploy, run) on a local Kubernetes cluster, at no cost.
 
-**Status:** setup done, lab in progress.
+**Status:** complete, tested on 20-22 December 2026.
 
 ## What it covers
 
@@ -32,7 +32,20 @@ across the whole lifecycle (build, deploy, run) on a local Kubernetes cluster, a
 | NetworkPolicies | allowed client connects; other namespaces and outbound internet blocked ([evidence](evidence/08-netpol.png)) |
 | Privileged pod at admission | rejected by Kyverno ([details](results/admission-tests.md)) |
 | Unsigned image at admission | rejected, as a new pod and through `kubectl debug` ([details](results/admission-tests.md)) |
-| Falco alert after a shell in a container | _step 13_ |
+| Falco alerts at run time | shell in a container detected within 1 second; write attempt and unknown program also detected ([details](results/falco-alerts.md)) |
+
+## What testing found
+
+Three of my own controls did not work as first written. Testing them showed it:
+
+- The signature policy missed `kubectl debug`, so an unsigned image could be added to a
+  running pod. The policy now covers it.
+- A Falco rule for writes to the app folder could never fire, because it only counted
+  writes that succeed and the file system is read-only.
+- The first NetworkPolicy test used a pod that was already blocked by its own namespace, so
+  it would have passed even with a broken app policy.
+
+Details are in the [design notes](docs/design-notes.md) and [lab guide](docs/lab-guide.md).
 
 ## Architecture
 
@@ -62,7 +75,7 @@ flowchart LR
 | `cluster/` | kind config, audit policy, create script, kube-bench job |
 | `k8s/` | namespaces, deployment, RBAC, NetworkPolicies, test client |
 | `policies/kyverno/` | admission policies; `policies/tests/` holds pods that must be rejected |
-| `falco/` | Helm values and custom rules |
+| `falco/` | Helm values, custom rules and the alert test |
 | `.github/workflows/` | `supply-chain.yml` (build, scan, SBOM, sign) and `ci.yml` (config scan, gitleaks) |
 | `docs/` | [lab guide](docs/lab-guide.md), [design notes](docs/design-notes.md), [control map](docs/control-map.md) |
 | `results/`, `evidence/` | scan summaries and redacted screenshots |
