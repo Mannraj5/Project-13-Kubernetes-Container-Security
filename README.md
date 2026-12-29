@@ -3,6 +3,10 @@
 [![supply-chain](https://github.com/Mannraj5/Project-13-Kubernetes-Container-Security/actions/workflows/supply-chain.yml/badge.svg)](https://github.com/Mannraj5/Project-13-Kubernetes-Container-Security/actions/workflows/supply-chain.yml)
 [![ci](https://github.com/Mannraj5/Project-13-Kubernetes-Container-Security/actions/workflows/ci.yml/badge.svg)](https://github.com/Mannraj5/Project-13-Kubernetes-Container-Security/actions/workflows/ci.yml)
 
+**Video walkthrough (8 min):** [youtu.be/pWFDAbOi5n0](https://youtu.be/pWFDAbOi5n0)
+
+[![Video walkthrough: Kubernetes and Container Security](https://img.youtube.com/vi/pWFDAbOi5n0/hqdefault.jpg)](https://youtu.be/pWFDAbOi5n0)
+
 **Problem:** a container can be secure at build time and still be run as privileged,
 swapped for an unsigned image, or exploited at run time. This lab secures one small app
 across the whole lifecycle (build, deploy, run) on a local Kubernetes cluster, at no cost.
@@ -72,6 +76,7 @@ flowchart LR
 Slides with the talk track in the speaker notes:
 [kubernetes-container-security.pptx](docs/presentation/kubernetes-container-security.pptx).
 GitHub cannot preview it, so use **Download raw file** at the top right of the file view.
+The recorded version is the [video walkthrough](https://youtu.be/pWFDAbOi5n0).
 
 ## Repo layout
 
